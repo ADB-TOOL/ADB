@@ -104,14 +104,15 @@ No Supabase service-role key, bridge token or other cloud secret is required for
 
 ## Development and tests
 
-Install the project with test dependencies:
+Install the project and its test dependencies in an activated virtual environment:
 
 ```bash
+python -m pip install --upgrade pip
 python -m pip install -e ".[test]"
 python -m pytest -q
 ```
 
-The GitHub Actions workflow runs the test suite against the supported Python matrix. Tests mock ADB responses; they do not replace testing with physical Android devices on Windows, macOS and Linux.
+The GitHub Actions workflow runs the test suite on Python 3.11, 3.12 and 3.13. Unit tests mock ADB process responses; they do not replace physical-device testing on Windows, macOS and Linux.
 
 ## Troubleshooting
 
@@ -176,4 +177,4 @@ tests/         Automated tests
 
 ## License
 
-Check the repository's license file or repository metadata before redistributing this project.
+No `LICENSE` file is currently included in this repository. All rights remain with the repository owner; do not assume the code is licensed for reuse, redistribution or commercial use. A license must be added by the owner before those permissions can be granted.
