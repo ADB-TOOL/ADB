@@ -1,0 +1,68 @@
+name: Desktop plugin packages
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "plugin-v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-packages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Package ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            platform: windows-x64
+            binary: universal-android-adb.exe
+          - runner: ubuntu-latest
+            platform: linux-x64
+            binary: universal-android-adb
+          - runner: macos-15-intel
+            platform: macos-x64
+            binary: universal-android-adb
+          - runner: macos-latest
+            platform: macos-arm64
+            binary: universal-android-adb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install application and packaging dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pyinstaller
+      - name: Build standalone MCP runtime
+        run: >-
+          pyinstaller --clean --noconfirm --onefile
+          --name universal-android-adb
+          --collect-all mcp
+          --collect-all pydantic
+          --collect-all anyio
+          packaging/entrypoint.py
+      - name: Assemble platform-specific plugin ZIP
+        run: >-
+          python scripts/package_plugin.py
+          --binary "dist/${{ matrix.binary }}"
+          --platform "${{ matrix.platform }}"
+          --output "release/universal-android-adb-${{ matrix.platform }}.zip"
+      - name: Upload plugin package
+        uses: actions/upload-artifact@v4
+        with:
+          name: universal-android-adb-${{ matrix.platform }}
+          path: release/universal-android-adb-${{ matrix.platform }}.zip
+          if-no-files-found: error
+          retention-days: 14
