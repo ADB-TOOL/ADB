@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "universal-android-adb",
-  "version": "0.3.0",
-  "description": "Read-only Android device diagnostics through Android Debug Bridge. Inspect connected devices, device properties, battery, storage, memory, CPU and display information from a local desktop session.",
+  "version": "0.4.0",
+  "description": "Read-only Android device diagnostics through Android Debug Bridge on the local desktop.",
   "author": {
     "name": "ADB-TOOL"
   },
@@ -14,5 +14,24 @@
     "mobile-development",
     "mcp",
     "developer-tools"
-  ]
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json",
+  "interface": {
+    "displayName": "Universal Android ADB",
+    "shortDescription": "Read-only Android diagnostics",
+    "longDescription": "Inspect Android devices connected to your computer using read-only ADB diagnostics. Review device identity, Android version, build, CPU, battery, storage, memory, display and connection status. The MCP server runs locally; diagnostic data is not sent to a hosted ADB service.",
+    "developerName": "ADB-TOOL",
+    "category": "Developer tools",
+    "capabilities": [
+      "Inspect connected Android devices",
+      "Read Android system and hardware diagnostics",
+      "Review battery, storage, memory and display information"
+    ],
+    "defaultPrompt": [
+      "List Android devices connected to this computer.",
+      "Show the model and Android version of my connected phone.",
+      "Create a read-only battery, storage and memory report."
+    ]
+  }
 }
