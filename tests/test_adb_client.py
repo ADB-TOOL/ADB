@@ -1,4 +1,6 @@
+from types import SimpleNamespace
 from unittest.mock import patch
+import subprocess
 
 import pytest
 
@@ -84,3 +86,53 @@ def test_adb_missing_has_actionable_error():
     with patch.object(adb.os, "environ", {}), patch.object(adb.shutil, "which", return_value=None):
         with pytest.raises(adb.ADBError, match="ADB executable not found"):
             adb.adb_path()
+
+
+def test_run_adb_uses_argument_list_and_utf8_without_shell():
+    completed = SimpleNamespace(returncode=0, stdout="  device output\n", stderr="")
+    with patch.object(adb, "adb_path", return_value="/tools/adb"), patch.object(
+        adb.subprocess, "run", return_value=completed
+    ) as run:
+        assert adb.run_adb(["devices", "-l"]) == "device output"
+
+    command = run.call_args.args[0]
+    options = run.call_args.kwargs
+    assert command == ["/tools/adb", "devices", "-l"]
+    assert options["encoding"] == "utf-8"
+    assert options["errors"] == "replace"
+    assert options["timeout"] == 15
+    assert options["check"] is False
+    assert "shell" not in options
+
+
+def test_run_adb_reports_nonzero_exit_with_bounded_stderr():
+    completed = SimpleNamespace(returncode=1, stdout="", stderr="device offline")
+    with patch.object(adb, "adb_path", return_value="/tools/adb"), patch.object(
+        adb.subprocess, "run", return_value=completed
+    ):
+        with pytest.raises(adb.ADBError, match="device offline"):
+            adb.run_adb(["devices"])
+
+
+def test_run_adb_converts_timeout_to_actionable_error():
+    with patch.object(adb, "adb_path", return_value="/tools/adb"), patch.object(
+        adb.subprocess, "run", side_effect=subprocess.TimeoutExpired("adb", 3)
+    ):
+        with pytest.raises(adb.ADBError, match="timed out after 3 seconds"):
+            adb.run_adb(["devices"], timeout=3)
+
+
+def test_run_adb_converts_process_start_error():
+    with patch.object(adb, "adb_path", return_value="/tools/adb"), patch.object(
+        adb.subprocess, "run", side_effect=OSError("permission denied")
+    ):
+        with pytest.raises(adb.ADBError, match="Could not start ADB"):
+            adb.run_adb(["devices"])
+
+
+@pytest.mark.parametrize("timeout", [0, -1, 121, True, 1.5, "15"])
+def test_run_adb_rejects_invalid_timeout(timeout):
+    with patch.object(adb.subprocess, "run") as run:
+        with pytest.raises(adb.ADBError, match="between 1 and 120"):
+            adb.run_adb(["devices"], timeout=timeout)
+    run.assert_not_called()
