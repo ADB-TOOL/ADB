@@ -59,5 +59,10 @@ def get_device_status(device_id: str | None = None) -> dict[str, str]:
     """Read ADB readiness and basic Android boot status."""
     return adb.device_status(device_id)
 
-if __name__ == "__main__":
+def main() -> None:
+    """Run the local MCP server over stdio."""
     mcp.run(transport="stdio")
+
+
+if __name__ == "__main__":
+    main()
