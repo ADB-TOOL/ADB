@@ -142,6 +142,23 @@ Call `list_devices` and pass the selected device's exact `device_id` to each dia
 
 Confirm Python 3.11+, install the requirements in the same Python environment used by the client, verify the working directory, and use an absolute path to the virtual-environment interpreter.
 
+## ChatGPT desktop plugin scaffold
+
+The repository now includes an initial portable ChatGPT package scaffold:
+
+- `plugin.json`: package identity and discovery metadata.
+- `mcp.json`: local stdio MCP server configuration.
+- `skills/android-device-diagnostics/SKILL.md`: usage guidance and privacy boundaries.
+
+The ChatGPT configuration launches the local Python MCP server. Install the project dependencies on the same computer before connecting it:
+
+```powershell
+py -3 -m venv .venv
+.\\.venv\\Scripts\\python.exe -m pip install -e .
+```
+
+The current package scaffold is for development and integration testing; it is not yet a self-contained public release. A portable runtime/installer, clean-machine tests, privacy and support pages, and OpenAI review materials are still required. OpenAI currently limits public desktop-only local-MCP submissions to approved partners, so organization allowlisting must be confirmed before public submission. See [the public release plan](docs/CHATGPT_PUBLIC_RELEASE.md).
+
 ## Architecture and cloud status
 
 The local MCP server communicates with ADB on the same computer as the connected phone. A hosted Vercel function cannot directly see a phone connected by USB to a user's PC.
