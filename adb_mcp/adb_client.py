@@ -23,11 +23,16 @@ def adb_path() -> str:
 
 def run_adb(args: Sequence[str], timeout: int = 15) -> str:
     """Run an internal fixed ADB argument list without invoking a shell."""
+    if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 120:
+        raise ADBError("ADB timeout must be an integer between 1 and 120 seconds.")
+
     try:
         proc = subprocess.run(
             [adb_path(), *args],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             check=False,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
@@ -36,6 +41,7 @@ def run_adb(args: Sequence[str], timeout: int = 15) -> str:
         raise ADBError(f"ADB timed out after {timeout} seconds.") from exc
     except OSError as exc:
         raise ADBError(f"Could not start ADB: {exc}") from exc
+
     if proc.returncode != 0:
         message = (proc.stderr or proc.stdout or "ADB command failed").strip()
         raise ADBError(message[:2000])
@@ -64,8 +70,7 @@ def list_devices() -> list[dict[str, str]]:
         if len(parts) < 2:
             continue
         serial, state = parts[0], parts[1]
-        # Ignore any non-device informational lines, but preserve legitimate
-        # states such as device, offline, and unauthorized.
+        # Ignore informational lines, but preserve legitimate ADB states.
         if state not in {"device", "offline", "unauthorized", "bootloader", "recovery", "no"}:
             continue
         devices.append({
