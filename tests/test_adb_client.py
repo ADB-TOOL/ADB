@@ -136,3 +136,14 @@ def test_run_adb_rejects_invalid_timeout(timeout):
         with pytest.raises(adb.ADBError, match="between 1 and 120"):
             adb.run_adb(["devices"], timeout=timeout)
     run.assert_not_called()
+
+
+def test_server_entrypoint_uses_stdio_transport():
+    from unittest.mock import patch
+
+    from adb_mcp import server
+
+    with patch.object(server.mcp, "run") as run:
+        server.main()
+
+    run.assert_called_once_with(transport="stdio")
