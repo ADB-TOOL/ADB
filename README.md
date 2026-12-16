@@ -1,92 +1,179 @@
-# Universal Android ADB — Local MCP + Phase 2 foundation
+# Universal Android ADB
 
-A cross-platform **read-only** Android ADB diagnostic MCP server.
-The local MCP server supports multiple attached Android devices through
-explicit device selection. Phase 2 infrastructure is being built separately
-for authenticated remote orchestration.
+A cross-platform, **read-only Android diagnostics MCP server** built on Android Debug Bridge (ADB) and the Model Context Protocol (MCP).
 
-## Included 11 MCP tools
-1. `list_devices`
-2. `get_device_info`
-3. `get_android_version`
-4. `get_build_info`
-5. `get_fingerprint_info`
-6. `get_cpu_info`
-7. `get_battery_info`
-8. `get_storage_info`
-9. `get_memory_info`
-10. `get_display_info`
-11. `get_device_status`
+It lets an MCP-compatible client inspect Android device information through a local Python process. The phone stays connected to the computer running ADB; the current hosted endpoint does not provide remote access to that phone.
+
+> **Project status:** Local diagnostics (Phase 1) and the private Supabase schema foundation are present. The authenticated cloud bridge and hosted remote MCP service (Phase 2) are not yet implemented or production-ready.
+
+## Features
+
+- Windows, macOS and Linux support.
+- Multiple-device discovery with explicit device selection.
+- 11 read-only diagnostic tools.
+- Fixed ADB command shapes; no arbitrary shell-command tool.
+- No device modification, rooting, bootloader unlocking, flashing or file deletion features.
+- Local-first operation: Phase 1 does not upload phone diagnostics to a cloud service.
+
+## MCP tools
+
+| Tool | Information returned |
+|---|---|
+| `list_devices` | ADB-visible devices and authorization state |
+| `get_device_info` | Manufacturer, brand, model, Android release, SDK and security patch |
+| `get_android_version` | Android release, SDK and codename |
+| `get_build_info` | Selected build and product properties |
+| `get_fingerprint_info` | Build fingerprint, security patch and verified-boot properties |
+| `get_cpu_info` | CPU ABI, SoC properties and a bounded CPU information excerpt |
+| `get_battery_info` | Android battery diagnostics |
+| `get_storage_info` | Filesystem usage for `/data` and `/sdcard` |
+| `get_memory_info` | Selected `/proc/meminfo` counters |
+| `get_display_info` | Display resolution and density |
+| `get_device_status` | ADB readiness and basic boot status |
+
+Diagnostic results can contain device identifiers and system details. Review output before sharing it publicly.
 
 ## Requirements
-- Windows, macOS or Linux
-- Python 3.11+
-- Android Platform Tools (`adb`) installed and available on PATH
-  (or set `ADB_PATH` to the full adb executable path)
-- USB debugging enabled and the computer authorized on the phone
 
-## Windows setup
-Open PowerShell and run these commands from the extracted project folder:
+- Python 3.11 or newer.
+- Android SDK Platform Tools, with `adb` available on `PATH`.
+- USB debugging enabled on the Android device.
+- The computer authorized by the device's USB-debugging prompt.
+- An MCP-compatible client for MCP tool access.
 
-    .\scripts\setup-windows.ps1
-    adb devices -l
-    .\scripts\run-windows.ps1
+If ADB is not on `PATH`, set `ADB_PATH` to the full path of the ADB executable.
 
-If PowerShell blocks local scripts, use the commands directly:
+## Quick start
 
-    py -3 -m venv .venv
-    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-    .\.venv\Scripts\python.exe -m adb_mcp.server
+### Windows (PowerShell)
 
-## macOS/Linux setup
+From the repository directory:
 
-    python3 -m venv .venv
-    .venv/bin/python -m pip install -r requirements.txt
-    .venv/bin/python -m adb_mcp.server
+```powershell
+.\scripts\setup-windows.ps1
+adb devices -l
+.\scripts\run-windows.ps1
+```
 
-## Multi-device use
-Run `list_devices`. If more than one authorized device is connected,
-pass the exact `device_id` shown by `list_devices` to each diagnostic tool.
-Serial values are transient tool inputs; do not publish diagnostic output
-containing identifiers.
+If local script execution is restricted, create the environment and install dependencies manually:
 
-## Phase 2 infrastructure
-A separate Supabase project has been provisioned for ADB bridge metadata:
-`dkdzcdrxvchmlzxvfvfh` (region: ap-south-1).
-The first database migration creates a private `adb_private` schema with:
-- device registry and hashed device identifiers
-- expiring pairing-code records
-- expiring/revocable bridge credential hashes
-- a bounded, read-only diagnostic job queue
-- minimal audit events
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m adb_mcp.server
+```
 
-The schema is private, RLS is enabled on every table, and direct
-`anon`/ `authenticated` table access is revoked. Server-side access is
-reserved for `service_role`; never expose that key in a desktop client,
-repository, browser bundle, or public logs.
+### macOS / Linux
 
-**Phase 2 is not yet complete or publicly enabled.** The hosted Streamable
-HTTP MCP authentication layer, pairing API, bridge agent, job claim/result
-protocol, revocation flow, installer packaging, end-to-end tests, and
-ChatGPT app publication still need implementation and verification. The
-existing Vercel health endpoint is not a working remote MCP endpoint.
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+adb devices -l
+python -m adb_mcp.server
+```
 
-## Privacy and safety
-- Local Phase 1 sends no phone data to a cloud service.
-- Only fixed read-only diagnostic commands are implemented.
-- There is no arbitrary shell passthrough and no device write/flash/root/unlock tool.
-- Cloud bridge features must use explicit account pairing, short-lived scoped
-  credentials, per-user isolation, revocation, and minimal telemetry.
-- Avoid sharing serial numbers, logs with personal data, or screenshots
-  containing account/device identifiers publicly.
+The server uses the MCP **stdio** transport for local client integration. Configure your MCP client to launch the Python interpreter in the project environment and run:
 
-## Tests
+```text
+python -m adb_mcp.server
+```
 
-    python -m pip install -e ".[test]"
-    python -m pytest -q
+Use an absolute interpreter path in the client configuration when possible, and set the working directory to the repository root if your client supports it.
 
-## Release status
-This repository contains the Phase 1 local MCP implementation and Phase 2
-secure database foundation. It is not yet a published ChatGPT app or a
-deployed public multi-user MCP service. A USB-connected phone remains local
-to the computer running ADB; a cloud service cannot access it directly.
+## Connecting Android devices
+
+1. Install Android Platform Tools.
+2. Enable Developer options and USB debugging on the phone.
+3. Connect the phone with a data-capable USB cable.
+4. Accept the computer authorization prompt on the phone.
+5. Run `adb devices -l`.
+6. Start the MCP server and call `list_devices`.
+
+If exactly one authorized device is connected, diagnostic tools can select it automatically. If multiple authorized devices are connected, pass the exact `device_id` returned by `list_devices` to the diagnostic tool.
+
+Do not post device serials, IMEI values, account details or unredacted diagnostic logs in public issues.
+
+## Configuration
+
+| Variable | Purpose |
+|---|---|
+| `ADB_PATH` | Optional absolute path to the ADB executable |
+
+No Supabase service-role key, bridge token or other cloud secret is required for local Phase 1 use.
+
+## Development and tests
+
+Install the project with test dependencies:
+
+```bash
+python -m pip install -e ".[test]"
+python -m pytest -q
+```
+
+The GitHub Actions workflow runs the test suite against the supported Python matrix. Tests mock ADB responses; they do not replace testing with physical Android devices on Windows, macOS and Linux.
+
+## Troubleshooting
+
+### `ADB executable not found`
+
+Install Android SDK Platform Tools, add the folder containing `adb` to `PATH`, or set `ADB_PATH` to the full executable path. Restart the terminal after changing environment variables.
+
+### Device is `unauthorized`
+
+Unlock the phone, accept the USB-debugging authorization prompt, reconnect the cable and run `adb devices -l` again. Only an authorized `device` state can be used for diagnostics.
+
+### Device is `offline` or missing
+
+Try another data-capable cable and USB port, reconnect the device, and restart the ADB server with `adb kill-server` followed by `adb start-server`. Then check `adb devices -l`.
+
+### More than one device is connected
+
+Call `list_devices` and pass the selected device's exact `device_id` to each diagnostic tool.
+
+### MCP client cannot start the server
+
+Confirm Python 3.11+, install the requirements in the same Python environment used by the client, verify the working directory, and use an absolute path to the virtual-environment interpreter.
+
+## Architecture and cloud status
+
+The local MCP server communicates with ADB on the same computer as the connected phone. A hosted Vercel function cannot directly see a phone connected by USB to a user's PC.
+
+A Supabase project has been provisioned for future bridge metadata (project reference: `dkdzcdrxvchmlzxvfvfh`, region: `ap-south-1`). The SQL migrations establish a private `adb_private` schema for device registration, expiring pairing codes, hashed/revocable bridge credentials, bounded diagnostic jobs and audit events. Row-level security is enabled and direct `anon` / `authenticated` table access is revoked.
+
+**The following cloud components remain unimplemented and must not be treated as available:**
+
+- Authenticated hosted Streamable HTTP MCP endpoint.
+- User/device pairing and credential issuance API.
+- Local desktop bridge agent and secure outbound connection.
+- Bounded job claim, execution and result-delivery protocol.
+- Credential expiry, rotation and revocation workflow.
+- End-to-end tests for cloud-to-local device diagnostics.
+- Signed installer and release packaging.
+- ChatGPT app configuration, review and publication.
+
+The Vercel deployment currently exposes health-check endpoints only. A healthy response means the web function is responding; it does not mean an Android bridge is paired or remote MCP is ready.
+
+## Security and privacy principles
+
+- Keep the Supabase `service_role` key server-side only. Never commit it or place it in a desktop client, browser bundle, public environment variable or log.
+- Do not expose arbitrary shell execution or unrestricted ADB arguments.
+- Require explicit user pairing and per-user/per-device authorization before any future cloud diagnostic job.
+- Use short-lived, scoped credentials with revocation and replay protection.
+- Bound job count, payload size and execution time; audit security-relevant events without collecting unnecessary device data.
+- Keep phone diagnostics local unless a clearly disclosed, authenticated cloud feature is deliberately enabled.
+
+## Repository layout
+
+```text
+adb_mcp/       Local MCP server and safe ADB client
+api/           Vercel health-check API
+docs/          Architecture and design notes
+scripts/       Windows setup and run helpers
+supabase/      Database migrations
+tests/         Automated tests
+```
+
+## License
+
+Check the repository's license file or repository metadata before redistributing this project.
