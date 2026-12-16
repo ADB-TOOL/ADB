@@ -1,8 +1,38 @@
+# Python bytecode and test/build artifacts
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.venv/
-.env
-.vercel/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
 dist/
 build/
+
+# Virtual environments and local configuration
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+.vercel/
+
+# Local diagnostics and logs may contain device identifiers
+reports/
+*.log
+
+# Private keys and certificate bundles
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Editor and operating-system files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
