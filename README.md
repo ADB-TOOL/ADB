@@ -79,6 +79,12 @@ The server uses the MCP **stdio** transport for local client integration. Config
 python -m adb_mcp.server
 ```
 
+After installing the project with `python -m pip install -e .`, the equivalent console command is:
+
+```bash
+universal-android-adb
+```
+
 Use an absolute interpreter path in the client configuration when possible, and set the working directory to the repository root if your client supports it.
 
 ## Connecting Android devices
