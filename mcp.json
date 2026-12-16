@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "universal-android-adb": {
+      "type": "stdio",
+      "command": "python",
+      "args": [
+        "-m",
+        "adb_mcp.server"
+      ],
+      "cwd": "${PLUGIN_ROOT}"
+    }
+  }
+}
